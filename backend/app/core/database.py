@@ -3,7 +3,7 @@ Database Connection and Session Management
 Dynamic pool scaling, health monitoring, and auto-recovery.
 """
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
-from sqlalchemy.pool import QueuePool
+from sqlalchemy.pool import NullPool
 from typing import AsyncGenerator, Optional
 import asyncio
 import logging
@@ -52,13 +52,9 @@ def get_engine():
 
     _engine = create_async_engine(
         db_url,
-        poolclass=QueuePool,
-        pool_size=settings.DATABASE_POOL_SIZE,
-        max_overflow=settings.DATABASE_MAX_OVERFLOW,
+        poolclass=NullPool,  # NullPool is recommended for async engines
         pool_pre_ping=True,
         pool_recycle=settings.DATABASE_POOL_RECYCLE,
-        pool_timeout=settings.DATABASE_POOL_TIMEOUT,
-        pool_reset_on_return="commit",
         echo=settings.DEBUG,
     )
 
