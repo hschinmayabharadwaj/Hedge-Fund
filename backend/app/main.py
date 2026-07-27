@@ -25,27 +25,12 @@ from app.api.routes import router as api_router
 from app.api.market import router as market_router
 
 
-# Configure logging with request-id support
+# Configure logging with simple format (request_id will be added by filter)
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - [%(request_id)s] %(message)s',
-    defaults={"request_id": "-"},
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
 )
 logger = logging.getLogger(__name__)
-
-
-class RequestIdFilter(logging.Filter):
-    """Inject request_id into every log record via thread-local contextvars."""
-    _ctx_var = __import__("contextvars").ContextVar("request_id", default="-")
-
-    def filter(self, record):
-        record.request_id = self._ctx_var.get()
-        return True
-
-
-# Attach the filter to the root logger so every module benefits
-_root = logging.getLogger()
-_root.addFilter(RequestIdFilter())
 
 
 # Prometheus metrics
@@ -183,7 +168,6 @@ async def process_middleware(request: Request, call_next):
 
     # Bind request_id to structlog if available, otherwise just store on request state
     request.state.request_id = request_id
-    RequestIdFilter._ctx_var.set(request_id)
     IN_FLIGHT.inc()
 
     try:
